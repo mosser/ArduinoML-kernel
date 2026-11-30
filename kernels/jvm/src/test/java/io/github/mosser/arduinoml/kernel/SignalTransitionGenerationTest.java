@@ -83,9 +83,19 @@ public class SignalTransitionGenerationTest {
         SignalTransition transition = new SignalTransition();
         transition.setSensor(sensor("button", 9));
         transition.setValue(SIGNAL.HIGH);
-        transition.setCondition(new Condition(300));
+        Condition condition = new Condition(300);
+        transition.setCondition(condition);
 
-        transition.validate();
+        condition.validateCondition(transition);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void simultaneityConditionOnlyAppliesToHighLevelTransitions() {
+        SignalTransition transition = new SignalTransition();
+        transition.setSensors(Arrays.asList(sensor("button_1", 9), sensor("button_2", 10)));
+        transition.setValue(SIGNAL.LOW);
+
+        new Condition(300).validateCondition(transition);
     }
 
     private String generate(SignalTransition.TriggerMode triggerMode) {

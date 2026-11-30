@@ -77,12 +77,7 @@ public class SignalTransition extends Transition {
             throw new IllegalStateException("A level transition must define HIGH or LOW");
         }
         if (condition != null) {
-            if (sensors.size() < 2) {
-                throw new IllegalStateException("A simultaneity condition requires at least two sensors");
-            }
-            if (triggerMode != TriggerMode.LEVEL || value != SIGNAL.HIGH) {
-                throw new IllegalStateException("A simultaneity condition is only valid for a HIGH level transition");
-            }
+            condition.validateCondition(this);
         }
     }
 
