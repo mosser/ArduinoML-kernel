@@ -11,7 +11,15 @@ To run the code, considering the kernel available in the local maven repository:
 
 ```
 azrael:java mosser$ mvn -q clean package
-azrael:java mosser$ mvn -q exec:java
+azrael:java mosser$ mvn -q exec:java -Dexec.args=3
+```
+
+`Main` requires one scenario argument: `1` for the simple alarm, `2` for the
+dual-check alarm, `3` for the state-based alarm, or `4` for the multi-state
+alarm. From the repository root, run:
+
+```sh
+bash generate.sh --all
 ```
 
 ## Building a Fluent API
