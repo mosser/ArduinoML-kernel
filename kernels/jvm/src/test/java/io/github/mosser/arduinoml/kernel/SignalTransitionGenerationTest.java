@@ -1,5 +1,6 @@
 package io.github.mosser.arduinoml.kernel;
 
+import io.github.mosser.arduinoml.kernel.behavioral.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalTransition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
@@ -30,7 +31,7 @@ public class SignalTransitionGenerationTest {
     }
 
     @Test
-    public void multipleSensorsAndStateTransitionsGenerateAndOrBranches() {
+    public void simultaneousSensorsGenerateWindowChecksAndAlternativeBranches() {
         App app = new App();
         app.setName("two_buttons");
 
@@ -51,6 +52,7 @@ public class SignalTransitionGenerationTest {
         bothPressed.setNext(on);
         bothPressed.setValue(SIGNAL.HIGH);
         bothPressed.setSensors(Arrays.asList(firstButton, secondButton));
+        bothPressed.setCondition(new Condition(300));
         off.addTransition(bothPressed);
 
         SignalTransition firstPress = transition(firstButton, off, SignalTransition.TriggerMode.LEVEL);
@@ -65,11 +67,25 @@ public class SignalTransitionGenerationTest {
         app.accept(generator);
         String wiring = generator.getResult().toString();
 
-        assertTrue(wiring.contains("button_1StableReading == HIGH && button_2StableReading == HIGH"));
+        assertTrue(wiring.contains("button_1StableReading == HIGH && button_2StableReading == HIGH && " +
+                "timestampsWithinWindow(button_1StableHighTime, button_2StableHighTime, 300UL)"));
+        assertTrue(wiring.contains("button_1StableHighTime = millis();"));
+        assertTrue(wiring.contains("boolean timestampsWithinWindow(unsigned long first, unsigned long second, unsigned long window)"));
+        assertTrue(wiring.contains("if (firstAge > window || secondAge > window) {"));
         assertTrue(wiring.contains("if (button_1StableReading == LOW) {"));
         assertTrue(wiring.contains("currentState = off;\n" +
                 "\t\t\t}\n" +
                 "\t\t\telse if (button_2StableReading == LOW) {"));
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void simultaneityWindowRequiresMultipleSensors() {
+        SignalTransition transition = new SignalTransition();
+        transition.setSensor(sensor("button", 9));
+        transition.setValue(SIGNAL.HIGH);
+        transition.setCondition(new Condition(300));
+
+        transition.validate();
     }
 
     private String generate(SignalTransition.TriggerMode triggerMode) {

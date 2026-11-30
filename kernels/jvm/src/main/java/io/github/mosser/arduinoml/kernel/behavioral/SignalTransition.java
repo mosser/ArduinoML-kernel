@@ -17,7 +17,7 @@ public class SignalTransition extends Transition {
     private List<Sensor> sensors = new ArrayList<Sensor>();
     private SIGNAL value;
     private TriggerMode triggerMode = TriggerMode.LEVEL;
-
+    private Condition condition;
 
     public Sensor getSensor() {
         return sensors.isEmpty() ? null : sensors.get(0);
@@ -56,6 +56,34 @@ public class SignalTransition extends Transition {
 
     public void setTriggerMode(TriggerMode triggerMode) {
         this.triggerMode = triggerMode;
+    }
+
+    public Condition getCondition() {
+        return condition;
+    }
+
+    public void setCondition(Condition condition) {
+        this.condition = condition;
+    }
+
+    public void validate() {
+        if (sensors.isEmpty()) {
+            throw new IllegalStateException("A signal transition must include at least one sensor");
+        }
+        if (triggerMode == null) {
+            throw new IllegalStateException("A signal transition must define a trigger mode");
+        }
+        if (triggerMode == TriggerMode.LEVEL && value == null) {
+            throw new IllegalStateException("A level transition must define HIGH or LOW");
+        }
+        if (condition != null) {
+            if (sensors.size() < 2) {
+                throw new IllegalStateException("A simultaneity condition requires at least two sensors");
+            }
+            if (triggerMode != TriggerMode.LEVEL || value != SIGNAL.HIGH) {
+                throw new IllegalStateException("A simultaneity condition is only valid for a HIGH level transition");
+            }
+        }
     }
 
     @Override

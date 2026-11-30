@@ -55,6 +55,11 @@ Use `.and("otherButton")` to add another sensor to the same transition condition
 .from("on").when("button_1").isPressed().goTo("off")
 .from("on").when("button_2").isPressed().goTo("off")
 ```
+
+Use `.simultaneouslyWithin(milliseconds)` before `.isHigh()` to constrain a
+multi-sensor condition by the time of its debounced rising edges. For example,
+the dual-check alarm requires both buttons to become HIGH within 300 ms of each
+other and still be HIGH when the transition is taken.
   
 ## Tricks used inside the DSL
 

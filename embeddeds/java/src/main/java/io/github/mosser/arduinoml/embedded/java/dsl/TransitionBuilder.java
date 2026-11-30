@@ -1,6 +1,7 @@
 package io.github.mosser.arduinoml.embedded.java.dsl;
 
 
+import io.github.mosser.arduinoml.kernel.behavioral.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalTransition;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 
@@ -27,6 +28,11 @@ public class TransitionBuilder {
         return this;
     }
 
+    public TransitionBuilder simultaneouslyWithin(long milliseconds) {
+        local.setCondition(new Condition(milliseconds));
+        return this;
+    }
+
     public TransitionBuilder isHigh() {
         local.setValue(SIGNAL.HIGH);
         local.setTriggerMode(SignalTransition.TriggerMode.LEVEL);
@@ -45,6 +51,7 @@ public class TransitionBuilder {
     }
 
     public TransitionTableBuilder goTo(String state) {
+        local.validate();
         local.setNext(parent.findState(state));
         return parent;
     }

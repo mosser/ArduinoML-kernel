@@ -22,6 +22,8 @@ public class ToWiring extends Visitor<StringBuffer> {
 
 	@Override
 	public void visit(App app) {
+		boolean hasCondition = validateConditions(app);
+
 		//first pass, create global vars
 		context.put("pass", PASS.ONE);
 		w("// Wiring code generated from an ArduinoML model\n");
@@ -42,6 +44,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 
 		for(Brick brick: app.getBricks()){
 			brick.accept(this);
+		}
+		if (hasCondition) {
+			writeSimultaneityHelper();
 		}
 
 		//second pass, setup and loop
@@ -66,6 +71,33 @@ public class ToWiring extends Visitor<StringBuffer> {
 			"}");
 	}
 
+	private boolean validateConditions(App app) {
+		boolean hasCondition = false;
+		for (State state : app.getStates()) {
+			for (Transition transition : state.getTransitions()) {
+				if (transition instanceof SignalTransition) {
+					SignalTransition signalTransition = (SignalTransition) transition;
+					signalTransition.validate();
+					hasCondition |= signalTransition.getCondition() != null;
+				}
+			}
+		}
+		return hasCondition;
+	}
+
+	private void writeSimultaneityHelper() {
+		w("\nboolean timestampsWithinWindow(unsigned long first, unsigned long second, unsigned long window) {\n");
+		w("\tunsigned long now = millis();\n");
+		w("\tunsigned long firstAge = now - first;\n");
+		w("\tunsigned long secondAge = now - second;\n");
+		w("\tif (firstAge > window || secondAge > window) {\n");
+		w("\t\treturn false;\n");
+		w("\t}\n");
+		w("\tunsigned long difference = firstAge > secondAge ? firstAge - secondAge : secondAge - firstAge;\n");
+		w("\treturn difference <= window;\n");
+		w("}\n");
+	}
+
 	@Override
 	public void visit(Actuator actuator) {
 		if(context.get("pass") == PASS.ONE) {
@@ -84,6 +116,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 			w(String.format("int %sLastReading = LOW;\n", sensor.getName()));
 			w(String.format("int %sStableReading = LOW;\n", sensor.getName()));
 			w(String.format("unsigned long %sLastChangeTime = 0;\n", sensor.getName()));
+			w(String.format("unsigned long %sStableHighTime = 0;\n", sensor.getName()));
 			w(String.format("boolean %sPressed = false;\n", sensor.getName()));
 			return;
 		}
@@ -104,6 +137,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 		w(String.format("\tif (millis() - %sLastChangeTime > debounce && %sStableReading != %sLastReading) {\n",
 				name, name, name));
 		w(String.format("\t\t%sStableReading = %sLastReading;\n", name, name));
+		w(String.format("\t\tif (%sStableReading == HIGH) {\n", name));
+		w(String.format("\t\t\t%sStableHighTime = millis();\n", name));
+		w("\t\t}\n");
 		w(String.format("\t\t%sPressed = %sStableReading == HIGH;\n", name, name));
 		w("\t}\n");
 	}
@@ -140,6 +176,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 			w("\t\t\t" + branch + " (");
 
 			boolean firstSensor = true;
+			Condition condition = transition.getCondition();
 			for (Sensor sensor : transition.getSensors()) {
 				String sensorName = sensor.getName();
 				if (!firstSensor) {
@@ -151,6 +188,20 @@ public class ToWiring extends Visitor<StringBuffer> {
 					w(String.format("%sStableReading == %s", sensorName, transition.getValue()));
 				}
 				firstSensor = false;
+			}
+			if (condition != null) {
+				for (int first = 0; first < transition.getSensors().size(); first++) {
+					for (int second = first + 1; second < transition.getSensors().size(); second++) {
+						if (!firstSensor) {
+							w(" && ");
+						}
+						String firstSensorName = transition.getSensors().get(first).getName();
+						String secondSensorName = transition.getSensors().get(second).getName();
+						w(String.format("timestampsWithinWindow(%sStableHighTime, %sStableHighTime, %dUL)",
+								firstSensorName, secondSensorName, condition.getSimultaneityWindowMillis()));
+						firstSensor = false;
+					}
+				}
 			}
 			w(") {\n");
 
