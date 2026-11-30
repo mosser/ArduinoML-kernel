@@ -3,5 +3,5 @@ embeddeds/haskell/dist
 # Python
 *.py[cod]
 
-
-
+.vscode/
+build/
