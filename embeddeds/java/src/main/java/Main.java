@@ -11,17 +11,19 @@ public class Main {
 
         App myApp =
                 application("red_button")
-                        .uses(sensor("button", 9))
-                        .uses(actuator("led", 12))
+                        .uses(sensor("button_1", 9))
+                        .uses(sensor("button_2", 10))
+                        .uses(actuator("buzzer", 12))
                         .hasForState("on")
-                            .setting("led").toHigh()
+                            .setting("buzzer").toHigh()
                         .endState()
                         .hasForState("off").initial()
-                            .setting("led").toLow()
+                            .setting("buzzer").toLow()
                         .endState()
                         .beginTransitionTable()
-                            .from("on").when("button").isHigh().goTo("off")
-                            .from("off").when("button").isHigh().goTo("on")
+                            .from("off").when("button_1").and("button_2").isHigh().goTo("on")
+                            .from("on").when("button_1").isLow().goTo("off")
+                            .from("on").when("button_2").isLow().goTo("off")
                         .endTransitionTable()
                 .build();
 

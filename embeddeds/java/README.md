@@ -30,13 +30,23 @@ App myApp =
             .setting("led").toLow()
         .endState()
         .beginTransitionTable()
-            .from("on").when("button").isHigh().goTo("off")
-            .from("off").when("button").isHigh().goTo("on")
+            .from("on").when("button").isPressed().goTo("off")
+            .from("off").when("button").isPressed().goTo("on")
         .endTransitionTable()
     .build();
 ```
 
 This is supported by a hierarchy of `Builder`s, located in the `dsl` package. To support going up in the hierarchy, a builder often contains a `parent` attribute.
+
+`isPressed()` is a debounced press event: it fires once when the sensor's stable reading changes from `LOW` to `HIGH`, and is re-armed after a stable `LOW` reading. Unlike `isHigh()`, it does not remain true while the button is held.
+
+Use `.and("otherButton")` to add another sensor to the same transition condition. All sensors on one transition must match; declaring another `.from("state")` adds an alternative transition, evaluated in declaration order:
+
+```java
+.from("off").when("button_1").and("button_2").isHigh().goTo("on")
+.from("on").when("button_1").isPressed().goTo("off")
+.from("on").when("button_2").isPressed().goTo("off")
+```
   
 ## Tricks used inside the DSL
 
