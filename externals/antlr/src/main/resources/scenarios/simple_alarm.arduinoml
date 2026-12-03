@@ -1,0 +1,20 @@
+# Scenario 1 - Very simple alarm
+# Pushing the button activates the LED and the buzzer.
+# Releasing the button switches the actuators off.
+application simple_alarm
+
+sensor   button: 9
+actuator led:    11
+actuator buzzer: 12
+
+on {
+    led    <= HIGH
+    buzzer <= HIGH
+    button is LOW => off
+}
+
+-> off {
+    led    <= LOW
+    buzzer <= LOW
+    button is HIGH => on
+}

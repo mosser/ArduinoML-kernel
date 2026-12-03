@@ -7,10 +7,10 @@ actuator led: 12
 # Declaring states
 on {
     led <= HIGH
-    button is HIGH => off
+    button is pressed => off
 }
 
 -> off {
     led <= LOW
-    button is HIGH => on
+    button is pressed => on
 }

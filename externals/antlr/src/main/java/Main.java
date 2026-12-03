@@ -1,58 +1,58 @@
-import io.github.mosser.arduinoml.externals.antlr.ModelBuilder;
-import io.github.mosser.arduinoml.externals.antlr.StopErrorListener;
-import io.github.mosser.arduinoml.externals.antlr.grammar.*;
-import io.github.mosser.arduinoml.kernel.App;
-import io.github.mosser.arduinoml.kernel.generator.ToWiring;
-import io.github.mosser.arduinoml.kernel.generator.Visitor;
-import org.antlr.v4.runtime.*;
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import io.github.mosser.arduinoml.externals.antlr.ArduinomlCompiler;
+import io.github.mosser.arduinoml.externals.antlr.ModelValidationException;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+/**
+ * Command line entry point: {@code Main <input.arduinoml> [output.ino]}.
+ * The generated code is printed on stdout, or written to the output file when one is given.
+ * Diagnostics always go to stderr, so that stdout can be redirected to a sketch.
+ */
 public class Main {
 
-    public static void main (String[] args) throws Exception {
-        System.out.println("\n\nRunning the ANTLR compiler for ArduinoML");
+    private static final int INVALID_PROGRAM = 1;
+    private static final int USAGE_ERROR = 2;
 
-        CharStream stream = getCharStream(args);
-        App theApp = buildModel(stream);
-        exportToCode(theApp);
+    public static void main(String[] args) throws IOException {
+        if (args.length < 1 || args.length > 2) {
+            System.err.println("Usage: java Main <input.arduinoml> [output.ino]");
+            System.exit(USAGE_ERROR);
+            return;
+        }
 
-    }
+        Path input = Paths.get(args[0]);
+        String code;
+        try {
+            code = ArduinomlCompiler.compile(input);
+        } catch (NoSuchFileException e) {
+            System.err.println(input + ": no such file");
+            System.exit(USAGE_ERROR);
+            return;
+        } catch (ParseCancellationException e) {
+            System.err.println(input + ": syntax error, " + e.getMessage());
+            System.exit(INVALID_PROGRAM);
+            return;
+        } catch (ModelValidationException e) {
+            System.err.println(input + ": " + e.getMessage());
+            System.exit(INVALID_PROGRAM);
+            return;
+        }
 
-    private static CharStream getCharStream(String[] args) throws IOException {
-        if (args.length < 1)
-            throw new RuntimeException("no input file");
-        Path input = Paths.get(new File(args[0]).toURI());
-        System.out.println("Using input file: " + input);
-        return CharStreams.fromPath(input);
-    }
-
-    private static App buildModel(CharStream stream) {
-        ArduinomlLexer    lexer   = new ArduinomlLexer(stream);
-        lexer.removeErrorListeners();
-        lexer.addErrorListener(new StopErrorListener());
-
-        ArduinomlParser   parser  = new ArduinomlParser(new CommonTokenStream(lexer));
-        parser.removeErrorListeners();
-        parser.addErrorListener(new StopErrorListener());
-
-        ParseTreeWalker   walker  = new ParseTreeWalker();
-        ModelBuilder      builder = new ModelBuilder();
-
-        walker.walk(builder, parser.root()); // parser.root() is the entry point of the grammar
-
-        return builder.retrieve();
-    }
-
-    private static void exportToCode(App theApp) {
-        Visitor codeGenerator = new ToWiring();
-        theApp.accept(codeGenerator);
-        System.out.println(codeGenerator.getResult());
+        if (args.length == 2) {
+            Path output = Paths.get(args[1]);
+            if (output.getParent() != null) {
+                Files.createDirectories(output.getParent());
+            }
+            Files.writeString(output, code + "\n");
+            System.err.println("Generated " + output);
+        } else {
+            System.out.println(code);
+        }
     }
 
 }
