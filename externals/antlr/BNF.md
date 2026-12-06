@@ -68,6 +68,9 @@ Ignored between tokens:
 <non-eol-char>     ::= any character except "\n" and "\r"
 ```
 
+Whitespace and comments may appear between any two tokens, and whitespace is
+required between two adjacent words (`sensorbutton` is a single identifier).
+
 Keywords (`application`, `sensor`, `actuator`, `is`, `are`, `and`, `pressed`,
 `within`, `ms`) and the signals `HIGH` / `LOW` are reserved and cannot be used
 as identifiers.
@@ -118,4 +121,8 @@ These rules are checked on the model after parsing, not by the grammar:
 - exactly one initial state (`->`);
 - a sensor appears at most once in a transition;
 - `pressed` is used with a single sensor;
-- `within` requires at least two sensors and the `HIGH` signal.
+- `within` requires at least two sensors and the `HIGH` signal;
+- the `within` duration is between `1` and `2147483647` ms.
+
+`is` and `are` are interchangeable: their agreement with the number of sensors
+is not checked (`button_1 and button_2 is HIGH` is accepted).
