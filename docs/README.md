@@ -62,7 +62,7 @@ The following figure describes as an UML class diagram this meta-model, where st
 
 ![ArduinoML abstract syntax](https://raw.githubusercontent.com/mosser/ArduinoML-kernel/master/kernels/uml/ArduinoML.png)
 
-**Remark**: the fact that a state contains a single transition is not a bug, it is a simplification to ease the code generation. In the context of our DSL engineering course, it is one of the available extensions to support multiple transitions.
+**JVM kernel evolution**: the figure shows the original simplified cardinalities. The JVM kernel now allows a state to own multiple transitions and a signal transition to reference multiple sensors. Sensors attached to one signal transition are combined with AND and share its signal value; alternative transitions from a state are evaluated in declaration order, with the first matching transition taken. Other language embeddings may still use the original cardinalities.
 
 ### Instantiation on the example
 

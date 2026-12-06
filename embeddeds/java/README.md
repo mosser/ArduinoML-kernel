@@ -11,7 +11,15 @@ To run the code, considering the kernel available in the local maven repository:
 
 ```
 azrael:java mosser$ mvn -q clean package
-azrael:java mosser$ mvn -q exec:java
+azrael:java mosser$ mvn -q exec:java -Dexec.args=3
+```
+
+`Main` requires one scenario argument: `1` for the simple alarm, `2` for the
+dual-check alarm, `3` for the state-based alarm, or `4` for the multi-state
+alarm. From the repository root, run:
+
+```sh
+bash generate.sh --all
 ```
 
 ## Building a Fluent API
@@ -30,13 +38,28 @@ App myApp =
             .setting("led").toLow()
         .endState()
         .beginTransitionTable()
-            .from("on").when("button").isHigh().goTo("off")
-            .from("off").when("button").isHigh().goTo("on")
+            .from("on").when("button").isPressed().goTo("off")
+            .from("off").when("button").isPressed().goTo("on")
         .endTransitionTable()
     .build();
 ```
 
 This is supported by a hierarchy of `Builder`s, located in the `dsl` package. To support going up in the hierarchy, a builder often contains a `parent` attribute.
+
+`isPressed()` is a debounced press event: it fires once when the sensor's stable reading changes from `LOW` to `HIGH`, and is re-armed after a stable `LOW` reading. Unlike `isHigh()`, it does not remain true while the button is held.
+
+Use `.and("otherButton")` to add another sensor to the same transition condition. All sensors on one transition must match; declaring another `.from("state")` adds an alternative transition, evaluated in declaration order:
+
+```java
+.from("off").when("button_1").and("button_2").isHigh().goTo("on")
+.from("on").when("button_1").isPressed().goTo("off")
+.from("on").when("button_2").isPressed().goTo("off")
+```
+
+Use `.simultaneouslyWithin(milliseconds)` before `.isHigh()` to constrain a
+multi-sensor condition by the time of its debounced rising edges. For example,
+the dual-check alarm requires both buttons to become HIGH within 300 ms of each
+other and still be HIGH when the transition is taken.
   
 ## Tricks used inside the DSL
 

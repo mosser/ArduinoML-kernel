@@ -1,0 +1,16 @@
+# Scenario 3 - State-based alarm
+# Pushing the button once switches the LED on, pushing it again switches it off.
+application state_based_alarm
+
+sensor   button: 9
+actuator led:    12
+
+on {
+    led <= HIGH
+    button is pressed => off
+}
+
+-> off {
+    led <= LOW
+    button is pressed => on
+}

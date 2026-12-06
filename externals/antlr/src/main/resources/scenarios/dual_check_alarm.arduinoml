@@ -1,0 +1,26 @@
+# Scenario 2 - Dual-check alarm
+# The buzzer sounds if and only if both buttons are pushed at the same time
+# (their debounced rising edges at most 300 ms apart).
+# Releasing at least one of the buttons stops the sound.
+application dual_check_alarm
+
+sensor   button_1: 9
+sensor   button_2: 10
+actuator buzzer:   12
+
+-> ready {
+    buzzer <= LOW
+    button_1 and button_2 are HIGH within 300 ms => buzzing
+}
+
+buzzing {
+    buzzer <= HIGH
+    button_1 is LOW => released
+    button_2 is LOW => released
+}
+
+# Wait for both buttons to be released before arming the alarm again
+released {
+    buzzer <= LOW
+    button_1 and button_2 are LOW => ready
+}

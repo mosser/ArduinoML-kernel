@@ -1,0 +1,26 @@
+# Scenario 4 - Multi-state alarm
+# Push 1: the buzzer sounds. Push 2: the buzzer stops and the LED is switched on.
+# Push 3: the LED is switched off and the system is ready again.
+application multi_state_alarm
+
+sensor   button: 9
+actuator led:    11
+actuator buzzer: 12
+
+-> ready {
+    led    <= LOW
+    buzzer <= LOW
+    button is pressed => buzzing
+}
+
+buzzing {
+    led    <= LOW
+    buzzer <= HIGH
+    button is pressed => led_on
+}
+
+led_on {
+    led    <= HIGH
+    buzzer <= LOW
+    button is pressed => ready
+}
